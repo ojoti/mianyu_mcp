@@ -1,0 +1,42 @@
+{
+  "name": "mianyu-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for IDCSMART V10: customer self-service and admin ticket assistance",
+  "type": "module",
+  "bin": {
+    "mianyu-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run test && npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.17.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ojoti/mianyu_mcp.git",
+    "directory": "cli"
+  },
+  "homepage": "https://github.com/ojoti/mianyu_mcp#readme",
+  "bugs": {
+    "url": "https://github.com/ojoti/mianyu_mcp/issues"
+  }
+}

@@ -1,0 +1,12 @@
+.mcp-token-page { padding: 16px; }
+.mcp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.mcp-title { font-size: 18px; font-weight: 600; color: #1f2329; margin-bottom: 6px; }
+.mcp-tip { font-size: 13px; color: #8f959e; line-height: 1.7; max-width: 720px; }
+.mcp-section-title { font-size: 15px; font-weight: 600; color: #1f2329; margin: 24px 0 12px; }
+.mcp-empty { padding: 32px 0; text-align: center; color: #8f959e; }
+.mcp-muted { color: #8f959e; font-size: 12px; }
+.mcp-warn { color: #d54941; font-size: 13px; margin: 0 0 12px; }
+.mcp-token-box { display: flex; align-items: center; gap: 12px; background: #f5f7fa; border-radius: 6px; padding: 12px; }
+.mcp-token-box code { flex: 1; word-break: break-all; font-size: 13px; }
+.mcp-steps { margin: 0; padding-left: 20px; color: #4b5563; font-size: 13px; line-height: 2; }
+.mcp-steps code { background: #f5f7fa; padding: 1px 6px; border-radius: 4px; }

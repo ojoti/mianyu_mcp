@@ -1,0 +1,83 @@
+<link rel="stylesheet" href="/plugins/addon/mianyu_mcp/template/admin/assets/index.css" />
+
+<div id="content" class="mcp-token-page" v-cloak>
+  <t-card :bordered="false">
+    <div class="mcp-head">
+      <div>
+        <div class="mcp-title">MCP 接入令牌</div>
+        <div class="mcp-tip">令牌用于 AI 客户端（Claude Desktop / Cursor）以管理员身份调用本系统。明文只显示一次，请按密码级别保管。</div>
+      </div>
+      <div>
+        <t-button theme="default" @click="loadLogs" style="margin-right:8px;">刷新审计</t-button>
+        <t-button theme="primary" @click="openCreate">新建令牌</t-button>
+      </div>
+    </div>
+
+    <t-table row-key="id" :data="list" :columns="columns" :loading="loading" hover>
+      <template #prefix="slotProps"><code>{{ slotProps.row.token_prefix }}…</code></template>
+      <template #expire="slotProps">{{ expireText(slotProps.row.expire_time) }}</template>
+      <template #status="slotProps">
+        <t-tag :theme="slotProps.row.status === 1 ? 'success' : 'danger'" variant="light">
+          {{ slotProps.row.status === 1 ? '启用' : '停用' }}
+        </t-tag>
+      </template>
+      <template #lastExchange="slotProps">
+        <div v-if="slotProps.row.last_exchange_time">{{ formatTime(slotProps.row.last_exchange_time) }}</div>
+        <div v-else class="mcp-muted">从未换发</div>
+        <div v-if="slotProps.row.last_exchange_ip" class="mcp-muted">{{ slotProps.row.last_exchange_ip }}</div>
+      </template>
+      <template #op="slotProps">
+        <t-button size="small" variant="text" theme="primary" @click="toggle(slotProps.row)">
+          {{ slotProps.row.status === 1 ? '停用' : '启用' }}
+        </t-button>
+        <t-button size="small" variant="text" theme="danger" @click="remove(slotProps.row)">删除</t-button>
+      </template>
+    </t-table>
+    <div v-if="!loading && !list.length" class="mcp-empty">暂无令牌，点击右上角「新建令牌」。</div>
+
+    <div class="mcp-section-title">换发审计（最近 50 条）</div>
+    <t-table row-key="id" :data="logs" :columns="logColumns" size="small">
+      <template #logTime="slotProps">{{ formatTime(slotProps.row.create_time) }}</template>
+      <template #logResult="slotProps">
+        <t-tag :theme="slotProps.row.result === 1 ? 'success' : 'danger'" variant="light">
+          {{ slotProps.row.result === 1 ? '成功' : '失败' }}
+        </t-tag>
+      </template>
+    </t-table>
+
+    <div class="mcp-section-title">使用说明</div>
+    <ol class="mcp-steps">
+      <li>在服务器安装 Node.js ≥ 20，执行 <code>npx -y mianyu-mcp init</code>，模式选择 <code>admin</code>，粘贴上方创建的令牌。</li>
+      <li>客户侧模式选择 <code>customer</code>，填写客户邮箱/手机号与「API 密钥」（客户中心 → API 密钥）。</li>
+      <li>按 init 输出的配置片段接入 Claude Desktop 或 Cursor，重启客户端即可看到工具。</li>
+      <li>停用或删除令牌后，新换发立即失败；已换发的 JWT 最长仍有效 12 小时。</li>
+    </ol>
+  </t-card>
+
+  <t-dialog :visible.sync="createVisible" header="新建 MCP 令牌" :confirm-btn="'创建'" @confirm="submitCreate">
+    <t-form label-width="90px">
+      <t-form-item label="名称"><t-input v-model="form.name" placeholder="例如：客服 AI 助手" /></t-form-item>
+      <t-form-item label="有效期">
+        <t-select v-model="form.expire_days">
+          <t-option :value="30" label="30 天" />
+          <t-option :value="90" label="90 天" />
+          <t-option :value="180" label="180 天" />
+          <t-option :value="365" label="365 天" />
+          <t-option :value="0" label="永久（不推荐）" />
+        </t-select>
+      </t-form-item>
+    </t-form>
+  </t-dialog>
+
+  <t-dialog :visible.sync="resultVisible" header="令牌已创建" :confirm-btn="'我已保存'" @confirm="resultVisible = false">
+    <p class="mcp-warn">明文只显示这一次，关闭后无法再次查看。请立即复制并妥善保管。</p>
+    <div class="mcp-token-box">
+      <code>{{ createdToken }}</code>
+      <t-button size="small" theme="default" @click="copyToken">复制</t-button>
+    </div>
+    <p class="mcp-muted">绑定管理员：{{ createdAdmin }}　到期：{{ expireText(createdExpire) }}</p>
+  </t-dialog>
+</div>
+
+<script src="/plugins/addon/mianyu_mcp/template/admin/js/lang.js"></script>
+<script src="/plugins/addon/mianyu_mcp/template/admin/assets/index.js"></script>
