@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { MianyuError } from './errors.js';
@@ -182,5 +182,12 @@ export function buildConfig(overrides: Partial<CliConfig> = {}, sources: ConfigS
 export function saveConfigFile(config: CliConfig, filePath: string = defaultConfigPath()): string {
   mkdirSync(dirname(filePath), { recursive: true });
   writeFileSync(filePath, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
+  // mode 仅对新建文件生效；已存在文件需显式收紧权限，避免重新 init/升级后
+  // config.json 退化为 0644，导致 API Key/管理员令牌被同机其他用户读取。
+  try {
+    chmodSync(filePath, 0o600);
+  } catch {
+    // Windows 或某些文件系统不支持 chmod，忽略（写文件本身已成功）。
+  }
   return filePath;
 }

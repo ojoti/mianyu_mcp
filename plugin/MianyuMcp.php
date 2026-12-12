@@ -69,6 +69,17 @@ class MianyuMcp extends Plugin
         foreach ($statements as $statement) {
             Db::execute($statement);
         }
+        // v1.0.1 兼容升级：幂等补 last_jti 列（旧库无此列）
+        $this->ensureColumn('token', 'last_jti', "`last_jti` varchar(32) NOT NULL DEFAULT ''");
         return true;
+    }
+
+    private function ensureColumn($table, $column, $definition)
+    {
+        try {
+            Db::execute("ALTER TABLE `" . mianyu_mcp_table($table) . "` ADD COLUMN " . $definition);
+        } catch (\Throwable $e) {
+            // 列已存在或表不存在：幂等忽略，不阻断安装/升级
+        }
     }
 }

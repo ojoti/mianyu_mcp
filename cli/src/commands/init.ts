@@ -22,8 +22,13 @@ export function formatPrompt(question: string, fallback: string, secret = false)
   return `${question}${secret ? ' [已保存，回车保留]' : ` [${fallback}]`}: `;
 }
 
+// 读取与写入必须使用同一路径：尊重 MIANYU_MCP_CONFIG，避免“读 A 写 B”。
+export function configFilePath(): string {
+  return process.env.MIANYU_MCP_CONFIG ?? defaultConfigPath();
+}
+
 function readExisting(): Partial<CliConfig> {
-  const filePath = process.env.MIANYU_MCP_CONFIG ?? defaultConfigPath();
+  const filePath = configFilePath();
   try {
     const parsed: unknown = JSON.parse(readFileSync(filePath, 'utf8'));
     return parsed && typeof parsed === 'object' ? parsed as Partial<CliConfig> : {};
@@ -82,7 +87,8 @@ export async function runInit(options: InitOptions = {}): Promise<number> {
     if (isInsecureSite(config.site)) {
       console.warn('警告：站点使用 http://，凭据将以明文传输，建议使用 https://。');
     }
-    const savedPath = saveConfigFile(config);
+    // 与 readExisting 读取路径保持一致：尊重 MIANYU_MCP_CONFIG，避免读 A 写 B。
+    const savedPath = saveConfigFile(config, configFilePath());
     console.log(`配置已保存：${savedPath}`);
 
     const runtime = createRuntime(config, new Logger({ level: 'error' }));

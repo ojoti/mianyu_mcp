@@ -125,6 +125,11 @@ mianyu-mcp init --site https://idc.example.com --mode admin \
 - [设计文档](docs/2026-12-11-mianyu-mcp-design.md)
 - [CLI README](cli/README.md)
 
+## 贡献者 (Contributors)
+
+- [@vexify-build](https://github.com/vexify-build) — 安全与健壮性审查、Bug 修复（CLI 端）
+- [@vexify-root](https://github.com/vexify-root) — 审查发起与贡献协调
+
 ## License
 
 [Apache-2.0](LICENSE)

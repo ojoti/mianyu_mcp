@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HttpClient } from '../src/http.js';
+import { MianyuError } from '../src/errors.js';
 import type { CliConfig } from '../src/types.js';
 
 // 本项目 tsconfig 未启用 DOM lib，@types/node 只全局暴露 RequestInit，
@@ -313,5 +314,64 @@ describe('HttpClient', () => {
     await http.request('POST', '/api/v1/auth', { auth: 'none', body: { username: 'a', password: 'b' } });
 
     expect(headers.Authorization).toBeUndefined();
+  });
+
+  it('times out when the response body hangs (not only headers)', async () => {
+    // 模拟：响应头立即返回，但 body 永不结束，只有 abort 信号能中断。
+    const fetchImpl = async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          init?.signal?.addEventListener('abort', () => {
+            controller.error(new DOMException('aborted', 'AbortError'));
+          });
+        },
+      });
+      return new Response(body, {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+    const http = new HttpClient({ ...baseConfig, timeoutMs: 20 }, silentLogger(), {
+      fetchImpl,
+      providers: { customer: async () => 'jwt-1' },
+    });
+
+    await expect(http.request('POST', '/console/v1/pay', { body: {} })).rejects.toThrowError(/超时/);
+  });
+
+  it('does not auto-retry a POST on 401 and asks the user to retry manually', async () => {
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ status: 401, msg: 'token expired' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+    let providerCalls = 0;
+    const http = new HttpClient(baseConfig, silentLogger(), {
+      fetchImpl,
+      providers: {
+        customer: async (force?: boolean) => {
+          providerCalls += 1;
+          return force ? 'jwt-2' : 'jwt-1';
+        },
+      },
+    });
+
+    let caught: MianyuError | null = null;
+    try {
+      await http.request('POST', '/console/v1/pay', { body: {} });
+    } catch (error) {
+      caught = error as MianyuError;
+    }
+
+    expect(caught).not.toBeNull();
+    expect(caught!.message).toMatch(/token expired/);
+    expect(caught!.hint).toMatch(/写操作/);
+    expect(caught!.hint).toMatch(/手动重试/);
+    // 写操作 401 不自动重发，避免重复建单/回复
+    expect(calls).toBe(1);
+    expect(providerCalls).toBe(1);
   });
 });
