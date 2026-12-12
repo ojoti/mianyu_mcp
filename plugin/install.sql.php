@@ -17,6 +17,7 @@ return [
         `status` tinyint(1) NOT NULL DEFAULT 1,
         `last_exchange_time` int(11) NOT NULL DEFAULT 0,
         `last_exchange_ip` varchar(64) NOT NULL DEFAULT '',
+        `last_jti` varchar(32) NOT NULL DEFAULT '',
         `create_time` int(11) NOT NULL DEFAULT 0,
         `update_time` int(11) NOT NULL DEFAULT 0,
         PRIMARY KEY (`id`),

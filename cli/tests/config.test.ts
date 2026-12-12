@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildConfig, isInsecureSite, parseBool, saveConfigFile } from '../src/config.js';
@@ -167,5 +167,27 @@ describe('saveConfigFile', () => {
     const saved = JSON.parse(readFileSync(file, 'utf8')) as CliConfig;
     expect(saved.site).toBe('https://idc.example.com');
     expect(saved.username).toBe('alice');
+  });
+
+  it.skipIf(process.platform === 'win32')('re-tightens permissions of an existing file to 0600', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mianyu-save-mode-'));
+    dirs.push(dir);
+    const file = join(dir, 'config.json');
+    // 先以宽松权限创建，模拟旧版本/手动创建的 0644 配置
+    writeFileSync(file, '{}', { mode: 0o644 });
+    const config: CliConfig = {
+      site: 'https://idc.example.com',
+      mode: 'customer',
+      username: 'alice',
+      apiKey: 'secret',
+      adminToken: '',
+      timeoutMs: 20000,
+      readOnly: false,
+      timeZone: 'Asia/Shanghai',
+      logFile: '',
+    };
+    saveConfigFile(config, file);
+    // 重新 save 后权限应收紧为 0600（mode 仅对新建生效，需显式 chmod）
+    expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 });

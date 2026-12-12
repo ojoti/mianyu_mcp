@@ -76,6 +76,49 @@ describe('CustomerAuth', () => {
     const auth = new CustomerAuth(customerConfig, http);
     await expect(auth.getToken()).rejects.toThrowError(/未返回 JWT/);
   });
+
+  it('shares a single exchange across concurrent calls (single-flight)', async () => {
+    let exchangeCalls = 0;
+    const http = {
+      request: async () => {
+        exchangeCalls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        return { jwt: 'jwt-single-flight' };
+      },
+    } as unknown as HttpLike;
+    const auth = new CustomerAuth(customerConfig, http);
+
+    const tokens = await Promise.all([auth.getToken(), auth.getToken(), auth.getToken()]);
+
+    expect(tokens).toEqual(['jwt-single-flight', 'jwt-single-flight', 'jwt-single-flight']);
+    expect(exchangeCalls).toBe(1);
+  });
+
+  it('reuses a recent failure instead of retrying (negative cache)', async () => {
+    let exchangeCalls = 0;
+    const http = {
+      request: async () => {
+        exchangeCalls += 1;
+        return {};
+      },
+    } as unknown as HttpLike;
+    const auth = new CustomerAuth(customerConfig, http);
+
+    await expect(auth.getToken()).rejects.toThrowError(/未返回 JWT/);
+    await expect(auth.getToken()).rejects.toThrowError(/未返回 JWT/);
+
+    // 第二次直接复用失败，不再发换发请求，避免重试风暴撞服务端限速锁
+    expect(exchangeCalls).toBe(1);
+  });
+
+  it('lets a forced refresh bypass the negative cache', async () => {
+    const http = new StubHttp([{}, { jwt: 'ok-after-force' }]);
+    const auth = new CustomerAuth(customerConfig, http);
+
+    await expect(auth.getToken()).rejects.toThrowError(/未返回 JWT/);
+    expect(await auth.getToken(true)).toBe('ok-after-force');
+    expect(http.calls).toHaveLength(2);
+  });
 });
 
 describe('AdminAuth', () => {

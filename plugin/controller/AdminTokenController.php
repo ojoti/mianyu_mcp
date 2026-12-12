@@ -37,7 +37,8 @@ class AdminTokenController extends AdminBaseController
     {
         $param = $this->params();
         $logic = new TokenLogic();
-        return $this->ok($logic->exchangeLog((int) ($param['limit'] ?? 50)));
+        $adminId = (int) get_admin_id();
+        return $this->ok($logic->exchangeLog((int) ($param['limit'] ?? 50), $adminId, $adminId == 1));
     }
 
     /**
